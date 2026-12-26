@@ -64,9 +64,19 @@
 : ${ZSH_HIGHLIGHT_STYLES[numeric-fd]:=none}
 : ${ZSH_HIGHLIGHT_STYLES[arg0]:=fg=green}
 
+typeset -g _zsh_highlight_main__prior_pwd="$PWD"
+
 # Whether the highlighter should be called or not.
 _zsh_highlight_highlighter_main_predicate()
 {
+  # A widget can change directory without editing the buffer or running precmd.
+  # Both the previous highlighting and cached command types can then be stale.
+  if [[ $PWD != "$_zsh_highlight_main__prior_pwd" ]]; then
+    typeset -g _zsh_highlight_main__prior_pwd="$PWD"
+    (( $+_zsh_highlight_main__command_type_cache )) && _zsh_highlight_main__precmd_hook
+    return 0
+  fi
+
   # may need to remove path_prefix highlighting when the line ends
   [[ $WIDGET == zle-line-finish ]] || _zsh_highlight_buffer_modified
 }
